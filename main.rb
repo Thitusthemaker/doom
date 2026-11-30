@@ -11,7 +11,7 @@ require_relative 'Cores'
 
 class Game < Gosu::Window
   def initialize(width,height)
-    super(width,height)
+    super(width,height, fullscreen: true)
     @height = height
     @width = width
     @player = Player.new
@@ -22,26 +22,28 @@ class Game < Gosu::Window
     @casts = []
     @rayMaxDist = 3000
     @DEBUG = 0
+    
   end
   def raycast()
     plx = @player.tx
     ply = @player.ty
     pla = @player.playerAngle
 
-    @workers.work(plx,ply,pla,@fov,@xRays,@map,@rayMaxDist)
+    @workers.work(plx,ply,pla,@fov,@xRays,@rayMaxDist)
 
   end
 
   def update
+    raycast()
     @player.getPlayerInput()
     @player.processPlayerInput()
     @player.movePlayer()
-    raycast()
     self.caption = "#{Gosu.fps}"
   end
   
   def draw
-    render(@workers.grab)
+    render3D(@workers.grab)
+    
 
     if @DEBUG == 1
       plx = @player.tx
@@ -56,7 +58,7 @@ class Game < Gosu::Window
     end
   end
 
-  def render(rays)
+  def render3D(rays)
     # rays = []
     # points.each {|point| distances << point[0]}    
     
@@ -65,19 +67,16 @@ class Game < Gosu::Window
     x = 0
     ray = 0
     while ray < @xRays
+      a = rays[ray][0]
       r = rays[ray][1]
-      # id = rays[ray].id()
-      # x = dx*id
-      # a = rays[ray].angle()
-      # p a
-      # r = distances[ray]
-      # z = r* Math.cos(a)
+      z = r * Math.cos(a - @player.playerAngle)
+
 
       if (r != 0) && (r <= @rayMaxDist)
-        y1 = (@height/2) - 99999/r
-        y2 = (@height/2) - -99999/r
+        y1 = (@height/2) - 99999/z
+        y2 = (@height/2) - -99999/z
         dy = y2-y1
-        fade = (500/r.to_f).abs 
+        fade = (500/r.to_f).abs  # want the act dis to fade
         fade = fade >= 1 ? 1 : fade
         
         draw_line(x,y1,Gosu::Color::BLACK,x,y2,Gosu::Color::BLACK,1)

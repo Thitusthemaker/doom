@@ -5,12 +5,15 @@ class RayCores
   def initialize(xCores)
     @xCores = xCores
     @cores = []
+    @result_port = Ractor::Port.new
+    # @truth = TrigLookUp.new().shareTruth
     start()
-    # p @cores
   end
   def start()
     (0...@xCores).each do
-      @cores << Ractor.new do
+      @cores << Ractor.new(@result_port) do |result_port|
+        map = Map.new()
+        truth = TrigLookUp.new().shareTruth
         loop do
           values = Ractor.receive
           break if values == :stop
@@ -20,37 +23,34 @@ class RayCores
           y = values[2]
           startAngle = values[3]
           step = values[4]
-          map = values[5]
-          maxDist = values[6]
-          workload.each {|i| output << Ray.new(x,y,startAngle+(step*i),map,maxDist).cast}
+          maxDist = values[5]
+          workload.each {|i| output << Ray.new(x,y,startAngle+(step*i),map,maxDist,truth).cast}
           
-          Ractor.yield output
+          result_port.send(output)
+          
         end
       end
     end
   end
 
-  def work(x,y,angle,fov,xRays,map,maxDist) 
+  def work(x,y,angle,fov,xRays,maxDist) 
     startAngle = angle - fov/2.0
     
     step = fov/xRays.to_f
     workload = []
     (0..@xCores).map.each {|core| workload << []}
     (0..xRays).map.each {|core| workload[core % @xCores] << core}
-    @cores.each_index {|core| @cores[core].send([workload[core],x,y,startAngle,step,map,maxDist])}
+    @cores.each_index {|core| @cores[core].send([workload[core],x,y,startAngle,step,maxDist])}
+    
 
   end  
   def grab()
     output = []
-    @cores.each_index {|core| output << @cores[core].take()}
+
+    @xCores.times do
+      output << @result_port.receive
+    end
+    
     output.flatten(1).sort()
   end
 end
-
-# map = Map.new()
-# q = RayCores.new(3)
-# p q.work(0,0,0,90,360,map,2000)
-# plx,ply,(pla + ((i * @fov)/@xRays) - (@fov/2)),@map, @rayMaxDist
-# p q.get
-# q.send(5)
-# p q.get
