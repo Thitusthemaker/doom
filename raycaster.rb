@@ -1,39 +1,25 @@
-require_relative 'truth'
-
+require_relative 'truth' #truth is no longer true :(
 class Ray 
   attr_reader :distance, :x, :y, :angle
-  def initialize(x,y,angle,map,maxDist,truth)
+  def initialize(x,y,angle,map,maxDist)
     @x = x
     @y = y
     @angle = angle
-    @maxDistance = maxDist
+    @maxDistance = maxDist # max raycasting distance
     @distance = 0
-    @map = map
-    @jump = 3
-    @truth = truth
+    @map = map # map object
+    @jump = 3 #distance to jump each check, intentionally 3 to make the walls smaller
   end
   def cast
-    # if @truth.has_key?(@angle)
-    #   cos = @truth[@angle]["cos"]
-    #   sin = @truth[@angle]["sin"]
-    #   while @map.collision?(@x,@y) == false && @distance <= @maxDistance
-    #     @distance += @jump
-    #     @y += sin
-    #     @x += cos
-    #   end
-    # else
-      while @map.collision?(@x,@y) == false && @distance <= @maxDistance
-        @distance += @jump
-        @y += Math.sin(@angle)
-        @x += Math.cos(@angle)
-      end 
-    # end
-    # [@angle,@distance]    
-    
-    if @distance < @maxDistance
-      return [@angle, @distance]
-    else
-      return [@angle, @maxDistance+1]
-    end
+    while @map.collision?(@x,@y) == false && @distance <= @maxDistance #while it has not hit a wall (or hit maxDist), add to distance and move
+      @distance += @jump 
+      @y += Math.sin(@angle)
+      @x += Math.cos(@angle)
+      if @distance > @maxDistance
+        return [@angle, @distance]
+      end
+    end 
+      
+    return [@angle, @distance]
   end
 end
