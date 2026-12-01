@@ -11,11 +11,11 @@ class Ray
     @jump = 3 #distance to jump each check, intentionally 3 to make the walls smaller
   end
   def cast
-    while @map.collision?(@x,@y) == false && @distance <= @maxDistance #while it has not hit a wall (or hit maxDist), add to distance and move
+    while @map.collision?(@x,@y) == false #while it has not hit a wall (or hit maxDist), add to distance and move
       @distance += @jump 
       @y += Math.sin(@angle)
       @x += Math.cos(@angle)
-      if @distance > @maxDistance
+      if @distance > @maxDistance #
         return [@angle, @distance]
       end
     end 
